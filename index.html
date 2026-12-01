@@ -85,8 +85,8 @@
             cursor: not-allowed;
         }
 
-        /* ZORLUK SEÇİM PENCERESİ */
-        #difficulty-modal {
+        /* ORTAK PENCERELER */
+        .modal-backdrop {
             position: absolute;
             inset: 0;
             background: rgba(9, 9, 11, 0.92);
@@ -95,8 +95,19 @@
             justify-content: center;
             align-items: center;
             padding: 24px;
-            z-index: 25;
             gap: 18px;
+        }
+
+        #difficulty-modal, #pause-modal {
+            z-index: 25;
+        }
+
+        #settings-modal, #scoreboard-modal, #profile-modal {
+            z-index: 30;
+        }
+
+        #first-name-modal {
+            z-index: 40;
         }
 
         .modal-card {
@@ -117,6 +128,23 @@
             font-weight: 800;
             color: #e4e4e7;
             letter-spacing: 1px;
+        }
+
+        .name-input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #52525b;
+            background: #09090b;
+            color: #f4f4f5;
+            font-size: 1rem;
+            font-weight: 700;
+            text-align: center;
+            outline: none;
+        }
+
+        .name-input:focus {
+            border-color: #a1a1aa;
         }
 
         .level-controls {
@@ -178,32 +206,6 @@
             padding: 4px 8px;
         }
 
-        /* DURAKLAT PENCERESİ */
-        #pause-modal {
-            position: absolute;
-            inset: 0;
-            background: rgba(9, 9, 11, 0.92);
-            display: none;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            padding: 24px;
-            z-index: 25;
-        }
-
-        /* AYARLAR EKRANI (MENÜ VE DURAKLAT ORTAK) */
-        #settings-modal {
-            position: absolute;
-            inset: 0;
-            background: rgba(9, 9, 11, 0.92);
-            display: none;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            padding: 24px;
-            z-index: 30;
-        }
-
         .setting-row {
             width: 100%;
             display: flex;
@@ -231,6 +233,60 @@
             font-weight: 800;
             cursor: pointer;
             min-width: 82px;
+        }
+
+        /* SKOR TABLOSU */
+        .score-list {
+            width: 100%;
+            max-height: 280px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .score-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: #27272a;
+            border: 1px solid #3f3f46;
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        .score-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            padding-right: 10px;
+        }
+
+        .score-val {
+            white-space: nowrap;
+        }
+
+        .rank-1 {
+            color: #fffbeb;
+            background: linear-gradient(90deg, rgba(255, 215, 0, 0.28), rgba(250, 204, 21, 0.12));
+            border-color: #ffd700;
+            box-shadow: 0 0 14px rgba(255, 215, 0, 0.45);
+        }
+
+        .rank-2 {
+            color: #f8fafc;
+            background: linear-gradient(90deg, rgba(226, 232, 240, 0.24), rgba(148, 163, 184, 0.1));
+            border-color: #e2e8f0;
+            box-shadow: 0 0 10px rgba(226, 232, 240, 0.28);
+        }
+
+        .rank-3 {
+            color: #ffedd5;
+            background: linear-gradient(90deg, rgba(217, 119, 6, 0.28), rgba(180, 83, 9, 0.12));
+            border-color: #d97706;
+            box-shadow: 0 0 10px rgba(217, 119, 6, 0.28);
         }
 
         /* OYUN ALANI ÜST + ORTA KISIM */
@@ -426,6 +482,15 @@
 <body>
 
 <div id="app">
+    <!-- İLK GİRİŞ AD EKRANI -->
+    <div id="first-name-modal" class="modal-backdrop">
+        <div class="modal-card">
+            <div class="modal-title">ADINI YAZ</div>
+            <input type="text" id="first-name-input" class="name-input" maxlength="15" placeholder="Adın (maks. 15 harf)" />
+            <button class="confirm-btn" id="btn-save-first-name">KAYDET</button>
+        </div>
+    </div>
+
     <!-- ANA MENÜ -->
     <div id="menu-screen">
         <div class="game-title">TETRIS</div>
@@ -433,10 +498,31 @@
         <button class="menu-btn" id="btn-open-new-game">YENİ OYUN</button>
         <button class="menu-btn" id="btn-continue" disabled>DEVAM</button>
         <button class="menu-btn" id="btn-open-settings-menu">AYARLAR</button>
+        <button class="menu-btn" id="btn-open-scoreboard">SKOR TABLOSU</button>
+        <button class="menu-btn" id="btn-open-profile">PROFİL</button>
+    </div>
+
+    <!-- PROFİL (AD DEĞİŞTİRME) PENCERESİ -->
+    <div id="profile-modal" class="modal-backdrop">
+        <div class="modal-card">
+            <div class="modal-title">PROFİL</div>
+            <input type="text" id="profile-name-input" class="name-input" maxlength="15" placeholder="Adın (maks. 15 harf)" />
+            <button class="confirm-btn" id="btn-save-profile">KAYDET</button>
+            <button class="cancel-link" id="btn-close-profile">Geri</button>
+        </div>
+    </div>
+
+    <!-- SKOR TABLOSU PENCERESİ -->
+    <div id="scoreboard-modal" class="modal-backdrop">
+        <div class="modal-card">
+            <div class="modal-title">SKOR TABLOSU</div>
+            <div class="score-list" id="score-list"></div>
+            <button class="confirm-btn" id="btn-close-scoreboard">TAMAM</button>
+        </div>
     </div>
 
     <!-- ZORLUK SEÇİM PENCERESİ (1 - 10 + TAMAM) -->
-    <div id="difficulty-modal">
+    <div id="difficulty-modal" class="modal-backdrop">
         <div class="modal-card">
             <div class="modal-title">ZORLUK SEVİYESİ (1 - 10)</div>
             <div class="level-controls">
@@ -450,7 +536,7 @@
     </div>
 
     <!-- DURAKLAT PENCERESİ -->
-    <div id="pause-modal">
+    <div id="pause-modal" class="modal-backdrop">
         <div class="modal-card">
             <div class="modal-title">DURAKLATILDI</div>
             <button class="confirm-btn" id="btn-resume-game">DEVAM ET</button>
@@ -460,7 +546,7 @@
     </div>
 
     <!-- AYARLAR PENCERESİ -->
-    <div id="settings-modal">
+    <div id="settings-modal" class="modal-backdrop">
         <div class="modal-card">
             <div class="modal-title">AYARLAR</div>
             <div class="setting-row">
@@ -520,6 +606,10 @@
 </div>
 
 <script>
+    // Farklı telefonlar arasında ortak skor tablosu istersen buraya Firebase Realtime Database kök adresini yaz:
+    // Örnek: const SCORE_SYNC_URL = "https://proje-adi-default-rtdb.firebaseio.com";
+    const SCORE_SYNC_URL = "";
+
     const canvas = document.getElementById('tetris');
     const ctx = canvas.getContext('2d');
     const nextCanvas = document.getElementById('next-canvas');
@@ -592,7 +682,10 @@
 
     const SAVE_KEY = 'asim_mobil_tetris_save_v1';
     const SETTINGS_KEY = 'asim_mobil_tetris_settings_v1';
+    const PLAYER_NAME_KEY = 'asim_mobil_tetris_player_name_v1';
+    const SCORES_KEY = 'asim_mobil_tetris_scores_v1';
 
+    let playerName = (localStorage.getItem(PLAYER_NAME_KEY) || '').slice(0, 15);
     let settings = {
         soundEnabled: true
     };
@@ -629,6 +722,12 @@
 
     // DOM Elementleri
     const menuScreen = document.getElementById('menu-screen');
+    const firstNameModal = document.getElementById('first-name-modal');
+    const firstNameInput = document.getElementById('first-name-input');
+    const profileModal = document.getElementById('profile-modal');
+    const profileNameInput = document.getElementById('profile-name-input');
+    const scoreboardModal = document.getElementById('scoreboard-modal');
+    const scoreListEl = document.getElementById('score-list');
     const difficultyModal = document.getElementById('difficulty-modal');
     const pauseModal = document.getElementById('pause-modal');
     const settingsModal = document.getElementById('settings-modal');
@@ -638,6 +737,139 @@
     const btnSoundToggle = document.getElementById('btn-sound-toggle');
     const scoreEl = document.getElementById('score');
     const levelEl = document.getElementById('level');
+
+    function initPlayerName() {
+        if (!playerName) {
+            firstNameInput.value = '';
+            firstNameModal.style.display = 'flex';
+        } else {
+            firstNameModal.style.display = 'none';
+        }
+    }
+
+    document.getElementById('btn-save-first-name').addEventListener('click', () => {
+        const cleaned = firstNameInput.value.trim().slice(0, 15);
+        playerName = cleaned || 'Oyuncu';
+        localStorage.setItem(PLAYER_NAME_KEY, playerName);
+        firstNameModal.style.display = 'none';
+    });
+
+    document.getElementById('btn-open-profile').addEventListener('click', () => {
+        profileNameInput.value = playerName || '';
+        profileModal.style.display = 'flex';
+    });
+
+    document.getElementById('btn-save-profile').addEventListener('click', () => {
+        const cleaned = profileNameInput.value.trim().slice(0, 15);
+        playerName = cleaned || 'Oyuncu';
+        localStorage.setItem(PLAYER_NAME_KEY, playerName);
+        profileModal.style.display = 'none';
+    });
+
+    document.getElementById('btn-close-profile').addEventListener('click', () => {
+        profileModal.style.display = 'none';
+    });
+
+    function getLocalScores() {
+        try {
+            const raw = localStorage.getItem(SCORES_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    async function recordScore(finalScore) {
+        const entry = {
+            name: (playerName || 'Oyuncu').slice(0, 15),
+            score: Number(finalScore) || 0,
+            ts: Date.now()
+        };
+
+        const list = getLocalScores();
+        list.push(entry);
+        list.sort((a, b) => b.score - a.score);
+        localStorage.setItem(SCORES_KEY, JSON.stringify(list));
+
+        if (SCORE_SYNC_URL) {
+            try {
+                await fetch(`${SCORE_SYNC_URL.replace(/\/$/, '')}/scores.json`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(entry)
+                });
+            } catch (e) {}
+        }
+    }
+
+    async function fetchAllScores() {
+        let combined = getLocalScores();
+        if (SCORE_SYNC_URL) {
+            try {
+                const res = await fetch(`${SCORE_SYNC_URL.replace(/\/$/, '')}/scores.json`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && typeof data === 'object') {
+                        const remote = Object.values(data).filter(
+                            item => item && typeof item.score === 'number'
+                        );
+                        combined = [...combined, ...remote];
+                    }
+                }
+            } catch (e) {}
+        }
+
+        // Aynı kişi ve aynı puan/zaman kayıtlarını tekilleştirip yüksekten düşüğe sırala
+        const seen = new Set();
+        const unique = [];
+        for (const item of combined) {
+            const name = String(item.name || 'Oyuncu').slice(0, 15);
+            const sc = Number(item.score) || 0;
+            const key = `${name}__${sc}__${item.ts || ''}`;
+            if (!seen.has(key)) {
+                seen.add(key);
+                unique.push({ name, score: sc });
+            }
+        }
+        return unique.sort((a, b) => b.score - a.score);
+    }
+
+    function escapeHtml(text) {
+        return String(text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    document.getElementById('btn-open-scoreboard').addEventListener('click', async () => {
+        scoreListEl.innerHTML = `<div class="score-row"><span class="score-name">Yükleniyor...</span><span class="score-val"></span></div>`;
+        scoreboardModal.style.display = 'flex';
+
+        const rows = await fetchAllScores();
+        if (!rows.length) {
+            scoreListEl.innerHTML = `<div class="score-row"><span class="score-name">Henüz skor yok</span><span class="score-val">0</span></div>`;
+            return;
+        }
+
+        scoreListEl.innerHTML = rows
+            .map((row, index) => {
+                const rank = index + 1;
+                const rankClass = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : '';
+                return `
+                    <div class="score-row ${rankClass}">
+                        <span class="score-name">${rank}. ${escapeHtml(row.name)}</span>
+                        <span class="score-val">${row.score}</span>
+                    </div>
+                `;
+            })
+            .join('');
+    });
+
+    document.getElementById('btn-close-scoreboard').addEventListener('click', () => {
+        scoreboardModal.style.display = 'none';
+    });
 
     function loadSettings() {
         const saved = localStorage.getItem(SETTINGS_KEY);
@@ -842,7 +1074,7 @@
         draw();
     }
 
-    function playerReset() {
+    async function playerReset() {
         if (isGameOver) return;
         player.matrix = player.nextMatrix || randomPiece();
         player.nextMatrix = randomPiece();
@@ -856,6 +1088,7 @@
             cancelAnimationFrame(animationId);
             localStorage.removeItem(SAVE_KEY);
             checkSavedGame();
+            await recordScore(score);
             document.getElementById('final-score').innerText = 'Puan: ' + score;
             document.getElementById('final-level').innerText = 'Seviye: ' + level;
             gameoverOverlay.style.display = 'flex';
@@ -1070,11 +1303,14 @@
         else if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') playerMove(1);
         else if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') playerDrop();
         else if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') playerHardDrop();
-        else if (e.key === ' ' || e.key === 'r' || e.key === 'R') playerRotate();
+        else if (e.key === ' ') playerRotate();
     });
 
     loadSettings();
     checkSavedGame();
+    initPlayerName();
+    draw();
+    drawNextPiece();
 </script>
 </body>
 </html>
