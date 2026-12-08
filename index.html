@@ -106,6 +106,10 @@
             z-index: 30;
         }
 
+        #clear-confirm-modal {
+            z-index: 35;
+        }
+
         #first-name-modal {
             z-index: 40;
         }
@@ -257,15 +261,131 @@
             font-size: 0.95rem;
         }
 
+        /* Skor satırı: ad solda, skor ortada, tarih sağda */
+        .score-row, .score-head {
+            display: grid;
+            grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 0.55fr) minmax(0, 1fr);
+            column-gap: 5px;
+            align-items: center;
+        }
+
+        .score-head {
+            padding: 0 12px 2px 12px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            color: #a1a1aa;
+        }
+
+        .score-row {
+            font-size: 0.82rem;
+        }
+
         .score-name {
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
-            padding-right: 10px;
+            text-align: left;
         }
 
         .score-val {
             white-space: nowrap;
+            text-align: center;
+        }
+
+        .score-level {
+            white-space: nowrap;
+            text-align: center;
+            font-weight: 800;
+            color: #38bdf8;
+        }
+
+        .score-date {
+            white-space: nowrap;
+            text-align: right;
+            font-size: 0.78rem;
+            font-weight: 600;
+            opacity: 0.85;
+        }
+
+        .score-empty {
+            text-align: center;
+            padding: 16px 0;
+            color: #a1a1aa;
+            font-weight: 700;
+        }
+
+        #scoreboard-modal .modal-card {
+            max-width: 345px;
+        }
+
+        .danger-btn {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #be123c;
+            border-radius: 10px;
+            background: #9f1239;
+            color: #ffffff;
+            font-size: 1rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            cursor: pointer;
+        }
+
+        .danger-btn:active:not(:disabled) {
+            background: #be123c;
+            transform: scale(0.98);
+        }
+
+        .danger-btn:disabled {
+            background: #27272a;
+            border-color: #3f3f46;
+            color: #52525b;
+            cursor: not-allowed;
+        }
+
+        /* Skor tablosu üst satırı: solda küçük kare sil butonu, yanında başlık */
+        .scoreboard-header {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .trash-btn {
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+            border-radius: 8px;
+            border: 1px solid #be123c;
+            background: #9f1239;
+            color: #ffffff;
+            font-size: 1.05rem;
+            line-height: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .trash-btn:active:not(:disabled) {
+            background: #be123c;
+            transform: scale(0.94);
+        }
+
+        .trash-btn:disabled {
+            background: #27272a;
+            border-color: #3f3f46;
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .confirm-text {
+            text-align: center;
+            color: #d4d4d8;
+            font-size: 0.95rem;
+            font-weight: 600;
+            line-height: 1.4;
         }
 
         .rank-1 {
@@ -517,9 +637,22 @@
     <!-- SKOR TABLOSU PENCERESİ -->
     <div id="scoreboard-modal" class="modal-backdrop">
         <div class="modal-card">
-            <div class="modal-title">SKOR TABLOSU</div>
+            <div class="scoreboard-header">
+                <button class="trash-btn" id="btn-clear-scores" title="Skorları sil" aria-label="Skorları sil">🗑</button>
+                <div class="modal-title">SKOR TABLOSU</div>
+            </div>
             <div class="score-list" id="score-list"></div>
-            <button class="confirm-btn" id="btn-close-scoreboard">TAMAM</button>
+            <button class="confirm-btn" id="btn-close-scoreboard">ÇIK</button>
+        </div>
+    </div>
+
+    <!-- SKORLARI SİLME ONAY PENCERESİ -->
+    <div id="clear-confirm-modal" class="modal-backdrop">
+        <div class="modal-card">
+            <div class="modal-title">EMİN MİSİNİZ?</div>
+            <div class="confirm-text">Tüm skorlar silinecek. Bu işlem geri alınamaz.</div>
+            <button class="danger-btn" id="btn-clear-yes">EVET, SİL</button>
+            <button class="confirm-btn" id="btn-clear-no">HAYIR</button>
         </div>
     </div>
 
@@ -608,19 +741,8 @@
 </div>
 
 <script>
-    // ================================================================
-    // ORTAK SKOR TABLOSU (tüm telefonlarda aynı skorlar görünsün diye)
-    // Firebase Realtime Database adresini TIRNAKLARIN İÇİNE yapıştır.
-    // Sonunda "/" olmasın. Örnek:
-    // const SCORE_SYNC_URL = "https://aras-tetris-default-rtdb.firebaseio.com";
-    // Boş bırakırsan skorlar sadece o telefonda kalır.
-    // ================================================================
-    const SCORE_SYNC_URL = "";
-
-    // Skor tablosunda en fazla kaç kişi gösterilsin
+    // Skor tablosunda en fazla kaç skor gösterilsin / saklansın
     const MAX_SCORES_SHOWN = 50;
-    // İnternetten skorlar alınamadıysa true olur
-    let scoresOffline = false;
 
     const canvas = document.getElementById('tetris');
     const ctx = canvas.getContext('2d');
@@ -740,6 +862,8 @@
     const profileNameInput = document.getElementById('profile-name-input');
     const scoreboardModal = document.getElementById('scoreboard-modal');
     const scoreListEl = document.getElementById('score-list');
+    const btnClearScores = document.getElementById('btn-clear-scores');
+    const clearConfirmModal = document.getElementById('clear-confirm-modal');
     const difficultyModal = document.getElementById('difficulty-modal');
     const pauseModal = document.getElementById('pause-modal');
     const settingsModal = document.getElementById('settings-modal');
@@ -792,64 +916,28 @@
         }
     }
 
-    async function recordScore(finalScore) {
+    function recordScore(finalScore) {
         const entry = {
             name: (playerName || 'Oyuncu').slice(0, 15),
             score: Number(finalScore) || 0,
+            level: Number(level) || 1,
             ts: Date.now()
         };
 
         const list = getLocalScores();
         list.push(entry);
-        list.sort((a, b) => b.score - a.score);
-        localStorage.setItem(SCORES_KEY, JSON.stringify(list));
-
-        if (SCORE_SYNC_URL) {
-            try {
-                await fetch(`${SCORE_SYNC_URL.replace(/\/$/, '')}/scores.json`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(entry)
-                });
-            } catch (e) {}
-        }
+        // En yüksek skor en üstte, aynı skorda yeni olan önce
+        list.sort((a, b) => (b.score - a.score) || ((b.ts || 0) - (a.ts || 0)));
+        localStorage.setItem(SCORES_KEY, JSON.stringify(list.slice(0, MAX_SCORES_SHOWN)));
     }
 
-    async function fetchAllScores() {
-        let combined = getLocalScores();
-        scoresOffline = false;
-        if (SCORE_SYNC_URL) {
-            try {
-                const res = await fetch(`${SCORE_SYNC_URL.replace(/\/$/, '')}/scores.json`);
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data && typeof data === 'object') {
-                        const remote = Object.values(data).filter(
-                            item => item && typeof item.score === 'number'
-                        );
-                        combined = [...combined, ...remote];
-                    }
-                } else {
-                    scoresOffline = true;
-                }
-            } catch (e) {
-                scoresOffline = true;
-            }
-        }
-
-        // Aynı kişi ve aynı puan/zaman kayıtlarını tekilleştirip yüksekten düşüğe sırala
-        const seen = new Set();
-        const unique = [];
-        for (const item of combined) {
-            const name = String(item.name || 'Oyuncu').slice(0, 15);
-            const sc = Number(item.score) || 0;
-            const key = `${name}__${sc}__${item.ts || ''}`;
-            if (!seen.has(key)) {
-                seen.add(key);
-                unique.push({ name, score: sc });
-            }
-        }
-        return unique.sort((a, b) => b.score - a.score).slice(0, MAX_SCORES_SHOWN);
+    // Tarihi 08.12.2026 şeklinde yazar
+    function formatDate(ts) {
+        if (!ts) return '-';
+        const d = new Date(ts);
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        return `${dd}.${mm}.${d.getFullYear()}`;
     }
 
     function escapeHtml(text) {
@@ -860,21 +948,35 @@
             .replace(/"/g, '&quot;');
     }
 
-    document.getElementById('btn-open-scoreboard').addEventListener('click', async () => {
-        scoreListEl.innerHTML = `<div class="score-row"><span class="score-name">Yükleniyor...</span><span class="score-val"></span></div>`;
-        scoreboardModal.style.display = 'flex';
+    // Skor tablosunu ekrana çizer: ad solda, skor ortada, tarih sağda
+    function renderScoreboard() {
+        const rows = getLocalScores()
+            .map(item => ({
+                name: String(item.name || 'Oyuncu').slice(0, 15),
+                score: Number(item.score) || 0,
+                level: Number(item.level) || 0,
+                ts: item.ts || 0
+            }))
+            .sort((a, b) => (b.score - a.score) || (b.ts - a.ts))
+            .slice(0, MAX_SCORES_SHOWN);
 
-        const rows = await fetchAllScores();
+        btnClearScores.disabled = rows.length === 0;
+
         if (!rows.length) {
-            scoreListEl.innerHTML = `<div class="score-row"><span class="score-name">Henüz skor yok</span><span class="score-val">0</span></div>`;
+            scoreListEl.innerHTML = `<div class="score-empty">Henüz skor yok</div>`;
             return;
         }
 
-        const warning = scoresOffline
-            ? `<div class="score-row"><span class="score-name">⚠ Bağlanamadı, yerel skorlar</span><span class="score-val"></span></div>`
-            : '';
+        const head = `
+            <div class="score-head">
+                <span>AD</span>
+                <span style="text-align:center;">SKOR</span>
+                <span style="text-align:center;">SEV.</span>
+                <span style="text-align:right;">TARİH</span>
+            </div>
+        `;
 
-        scoreListEl.innerHTML = warning + rows
+        scoreListEl.innerHTML = head + rows
             .map((row, index) => {
                 const rank = index + 1;
                 const rankClass = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : '';
@@ -882,14 +984,39 @@
                     <div class="score-row ${rankClass}">
                         <span class="score-name">${rank}. ${escapeHtml(row.name)}</span>
                         <span class="score-val">${row.score}</span>
+                        <span class="score-level">${row.level || '-'}</span>
+                        <span class="score-date">${formatDate(row.ts)}</span>
                     </div>
                 `;
             })
             .join('');
+    }
+
+    document.getElementById('btn-open-scoreboard').addEventListener('click', () => {
+        renderScoreboard();
+        scoreboardModal.style.display = 'flex';
     });
 
+    // SKORLARI SİL: önce "Emin misiniz?" penceresi açılır
+    btnClearScores.addEventListener('click', () => {
+        clearConfirmModal.style.display = 'flex';
+    });
+
+    document.getElementById('btn-clear-no').addEventListener('click', () => {
+        clearConfirmModal.style.display = 'none';
+    });
+
+    document.getElementById('btn-clear-yes').addEventListener('click', () => {
+        localStorage.removeItem(SCORES_KEY);
+        clearConfirmModal.style.display = 'none';
+        renderScoreboard();
+    });
+
+    // ÇIK: skor tablosunu kapatır ve ana menüye döner
     document.getElementById('btn-close-scoreboard').addEventListener('click', () => {
         scoreboardModal.style.display = 'none';
+        clearConfirmModal.style.display = 'none';
+        menuScreen.style.display = 'flex';
     });
 
     function loadSettings() {
@@ -1109,7 +1236,7 @@
             cancelAnimationFrame(animationId);
             localStorage.removeItem(SAVE_KEY);
             checkSavedGame();
-            await recordScore(score);
+            recordScore(score);
             document.getElementById('final-score').innerText = 'Puan: ' + score;
             document.getElementById('final-level').innerText = 'Seviye: ' + level;
             gameoverOverlay.style.display = 'flex';
