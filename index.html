@@ -409,6 +409,7 @@
             align-items: center;
             cursor: pointer;
             box-shadow: 0 4px 0 #0f172a;
+            touch-action: none; /* YENİ: basılı tutunca sayfa kaymasın */
         }
 
         .ctrl-btn:active {
@@ -440,6 +441,7 @@
             box-shadow: 0 6px 0 #92400e;
             cursor: pointer;
             flex-shrink: 0;
+            touch-action: none;
         }
 
         #btn-rotate:active {
@@ -606,9 +608,19 @@
 </div>
 
 <script>
-    // Farklı telefonlar arasında ortak skor tablosu istersen buraya Firebase Realtime Database kök adresini yaz:
-    // Örnek: const SCORE_SYNC_URL = "https://proje-adi-default-rtdb.firebaseio.com";
+    // ================================================================
+    // ORTAK SKOR TABLOSU (tüm telefonlarda aynı skorlar görünsün diye)
+    // Firebase Realtime Database adresini TIRNAKLARIN İÇİNE yapıştır.
+    // Sonunda "/" olmasın. Örnek:
+    // const SCORE_SYNC_URL = "https://aras-tetris-default-rtdb.firebaseio.com";
+    // Boş bırakırsan skorlar sadece o telefonda kalır.
+    // ================================================================
     const SCORE_SYNC_URL = "";
+
+    // Skor tablosunda en fazla kaç kişi gösterilsin
+    const MAX_SCORES_SHOWN = 50;
+    // İnternetten skorlar alınamadıysa true olur
+    let scoresOffline = false;
 
     const canvas = document.getElementById('tetris');
     const ctx = canvas.getContext('2d');
@@ -805,6 +817,7 @@
 
     async function fetchAllScores() {
         let combined = getLocalScores();
+        scoresOffline = false;
         if (SCORE_SYNC_URL) {
             try {
                 const res = await fetch(`${SCORE_SYNC_URL.replace(/\/$/, '')}/scores.json`);
@@ -816,8 +829,12 @@
                         );
                         combined = [...combined, ...remote];
                     }
+                } else {
+                    scoresOffline = true;
                 }
-            } catch (e) {}
+            } catch (e) {
+                scoresOffline = true;
+            }
         }
 
         // Aynı kişi ve aynı puan/zaman kayıtlarını tekilleştirip yüksekten düşüğe sırala
@@ -832,7 +849,7 @@
                 unique.push({ name, score: sc });
             }
         }
-        return unique.sort((a, b) => b.score - a.score);
+        return unique.sort((a, b) => b.score - a.score).slice(0, MAX_SCORES_SHOWN);
     }
 
     function escapeHtml(text) {
@@ -853,7 +870,11 @@
             return;
         }
 
-        scoreListEl.innerHTML = rows
+        const warning = scoresOffline
+            ? `<div class="score-row"><span class="score-name">⚠ Bağlanamadı, yerel skorlar</span><span class="score-val"></span></div>`
+            : '';
+
+        scoreListEl.innerHTML = warning + rows
             .map((row, index) => {
                 const rank = index + 1;
                 const rankClass = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : '';
@@ -1115,8 +1136,12 @@
 
         if (clearedThisTurn > 0) {
             score += LINE_CLEAR_SCORES[clearedThisTurn] || (clearedThisTurn * 100);
+
+            // DÜZELTİLDİ: Artık 9 satırdayken 2 satır patlatınca da seviye atlıyor.
+            // Toplam satırın onluk basamağı arttıysa seviye yükselir.
+            const oldTens = Math.floor(linesCleared / 10);
             linesCleared += clearedThisTurn;
-            if (linesCleared % 10 === 0 && level < 10) {
+            if (Math.floor(linesCleared / 10) > oldTens && level < 10) {
                 level++;
             }
         }
@@ -1283,6 +1308,8 @@
     });
 
     // DOKUNMATİK VE KLAVYE KONTROLLERİ
+
+    // Tek dokunuşluk butonlar (döndür ve hızlı indir)
     function bindButton(id, action) {
         const btn = document.getElementById(id);
         btn.addEventListener('pointerdown', (e) => {
@@ -1291,9 +1318,38 @@
         });
     }
 
-    bindButton('btn-left', () => playerMove(-1));
-    bindButton('btn-right', () => playerMove(1));
-    bindButton('btn-down', () => playerDrop());
+    // YENİ: Basılı tutunca tekrar eden butonlar (sol, sağ, aşağı)
+    // Önce bir kere çalışır, kısa bir bekleme sonrası sürekli tekrar eder.
+    function bindHoldButton(id, action, firstDelay = 170, repeatEvery = 60) {
+        const btn = document.getElementById(id);
+        let delayTimer = null;
+        let repeatTimer = null;
+
+        function stop() {
+            clearTimeout(delayTimer);
+            clearInterval(repeatTimer);
+            delayTimer = null;
+            repeatTimer = null;
+        }
+
+        btn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            stop();
+            action();
+            delayTimer = setTimeout(() => {
+                repeatTimer = setInterval(action, repeatEvery);
+            }, firstDelay);
+        });
+
+        btn.addEventListener('pointerup', stop);
+        btn.addEventListener('pointerleave', stop);
+        btn.addEventListener('pointercancel', stop);
+        btn.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+
+    bindHoldButton('btn-left', () => playerMove(-1));
+    bindHoldButton('btn-right', () => playerMove(1));
+    bindHoldButton('btn-down', () => playerDrop(), 150, 50);
     bindButton('btn-up', () => playerHardDrop());
     bindButton('btn-rotate', () => playerRotate());
 
